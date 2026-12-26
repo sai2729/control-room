@@ -5,8 +5,8 @@ DEVELOPMENT_TEAM =
 APP_ID = com.example.ControlRoom
 MAC_APP_ID = $(APP_ID).Mac
 APP_GROUP = group.$(APP_ID)
-// owner/name on GitHub. The + sheet then shows a one-line setup command.
-SETUP_REPO =
+// owner/name on GitHub. The + sheet's setup command comes from here; change it in a fork.
+SETUP_REPO = sai2729/control-room
 // ControlRoomPush.entitlements also allows sleep alerts; it needs a paid Apple developer account.
 APP_ENTITLEMENTS = iOS/ControlRoom.entitlements
 #include? "Local.xcconfig"

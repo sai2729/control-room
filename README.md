@@ -1,7 +1,16 @@
 # Control Room
 
-See and control your Macs and Linux computers from your iPhone and iPad: how busy they are, their screens and a terminal. Everything stays inside your own [Tailscale](https://tailscale.com) network. There is no account to make and no server of ours in between.
+**See and control the computers that run your AI agents, from your iPhone and iPad.**
 
+Coding agents like Claude Code and Codex are hungry. A few of them building and testing at once can fill a laptop, so the work spreads over a MacBook, a Mac mini and a Linux box in the corner. Then the questions start: Is that machine out of memory? Is the agent still working or waiting for me? Will I run out of my weekly limit? Did the Mac fall asleep?
+
+Control Room answers them from wherever you are, and lets you step in: open the screen, type in a terminal, or keep a Mac awake.
+
+Everything stays inside your own [Tailscale](https://tailscale.com) network. There is no account to make and no server of ours in between.
+
+## What it does
+
+- **Agents** shows how much memory and processor Claude and Codex use on each computer, with everything they started.
 - **Home** shows every computer at a glance: processor, memory, storage, temperature, network, uptime, battery and sleep.
 - **Screens** open full screen with a trackpad, two-finger scrolling and a keyboard row with Command, Control and the rest.
 - **Terminal** opens a real login on the computer.
@@ -38,11 +47,13 @@ With a free Apple account the app stops opening after 7 days, and you then run i
 ## Add a computer
 
 1. Install Tailscale on the computer and sign in.
-2. In a terminal on that computer, from this folder:
+2. In a terminal on that computer:
 
    ```
-   ./helper/install.sh
+   curl -fsSL https://raw.githubusercontent.com/sai2729/control-room/main/helper/install.sh | CONTROL_ROOM_REPO=sai2729/control-room bash
    ```
+
+   Want to read it first? Clone this repository and run `./helper/install.sh`. It does the same.
 
 3. It ends by showing a QR code. In Control Room tap **+**, scan it and tap **Add**.
 
@@ -50,7 +61,7 @@ The first time, Tailscale may show a link for turning on HTTPS in your network. 
 
 **To see a Mac's screen**, turn on System Settings > General > Sharing > Screen Sharing. **To see a Linux screen**, run a VNC server and name its port, for example `./helper/install.sh --vnc 5901:Desktop`.
 
-The same script updates an existing setup. These commands are in `~/.local/bin` on the computer. If your terminal can't find them, type the whole path, like `~/.local/bin/controlroom pair`:
+Run the same command again to update. These commands are in `~/.local/bin` on the computer. If your terminal can't find them, type the whole path, like `~/.local/bin/controlroom pair`:
 
 | Command | What it does |
 | --- | --- |
@@ -94,6 +105,10 @@ python3 test_pairing.py && python3 test_limits.py && python3 test_agents.py
 ```
 
 `test_server.py` starts a temporary copy of the helper. On a Mac, run it with the installed helper's Python (`venv/bin/python`), which has psutil.
+
+## Contributing
+
+Pull requests are welcome, from a typo to a new kind of computer. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout of the code, how to test, and some ideas to start with.
 
 ## License
 
