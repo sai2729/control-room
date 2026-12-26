@@ -6,6 +6,17 @@ Coding agents like Claude Code and Codex are hungry. A few of them building and 
 
 Control Room answers them from wherever you are, and lets you step in: open the screen, type in a terminal, or keep a Mac awake.
 
+![Control Room on an iPad, showing three computers and the Claude and Codex limits](docs/ipad-home.jpg)
+
+<p>
+  <img src="docs/iphone-home.jpg" width="24%" alt="A Linux server on an iPhone">
+  <img src="docs/iphone-terminal.jpg" width="24%" alt="Its terminal on an iPhone">
+</p>
+
+![An agent finishing its work on a Mac mini, seen from an iPad](docs/ipad-screen.jpg)
+
+<sub>The computers and numbers in these pictures are made up.</sub>
+
 Everything stays inside your own [Tailscale](https://tailscale.com) network. There is no account to make and no server of ours in between.
 
 ## What it does
