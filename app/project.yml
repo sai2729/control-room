@@ -1,0 +1,91 @@
+name: ControlRoom
+options:
+  deploymentTarget: {macOS: "14.0", iOS: "18.0"}
+configFiles: {Debug: Config/Shared.xcconfig, Release: Config/Shared.xcconfig}
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "12"
+targets:
+  ControlRoom:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS
+        excludes: ["*.entitlements"]
+      - Shared
+    postCompileScripts:
+      - name: Computers to start with, if you have a Local/Seed.json
+        script: |
+          seed="$SRCROOT/Local/Seed.json"; to="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Seed.json"
+          if [ -f "$seed" ]; then cp "$seed" "$to"; else rm -f "$to"; fi
+        basedOnDependencyAnalysis: false
+    dependencies:
+      - target: ControlRoomWidgets
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: Control Room
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroup: $(APP_GROUP)
+        SetupRepo: $(SETUP_REPO)
+        NSCameraUsageDescription: Scans the QR code a computer shows when you add it.
+        UILaunchScreen: {}
+        CFBundleURLTypes: [{CFBundleURLName: $(APP_ID), CFBundleURLSchemes: [controlroom]}]
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID)
+        PRODUCT_NAME: Control Room
+        PRODUCT_MODULE_NAME: ControlRoomiOS
+        CODE_SIGN_ENTITLEMENTS: $(APP_ENTITLEMENTS)
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  ControlRoomWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes: ["*.entitlements"]
+      - Shared/Stats.swift
+      - Shared/Devices.swift
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Control Room
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroup: $(APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).Widgets
+        CODE_SIGN_ENTITLEMENTS: Widgets/ControlRoomWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+  ControlRoomMac:
+    type: application
+    platform: macOS
+    sources: [Mac, Shared]
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleDisplayName: Control Room
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: ""
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAC_APP_ID)
+        PRODUCT_NAME: Control Room
+        PRODUCT_MODULE_NAME: ControlRoomMac
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO

@@ -1,0 +1,12 @@
+// Put your own values in Config/Local.xcconfig, which git ignores. Example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   APP_ID = com.yourname.ControlRoom
+DEVELOPMENT_TEAM =
+APP_ID = com.example.ControlRoom
+MAC_APP_ID = $(APP_ID).Mac
+APP_GROUP = group.$(APP_ID)
+// owner/name on GitHub. The + sheet then shows a one-line setup command.
+SETUP_REPO =
+// ControlRoomPush.entitlements also allows sleep alerts; it needs a paid Apple developer account.
+APP_ENTITLEMENTS = iOS/ControlRoom.entitlements
+#include? "Local.xcconfig"

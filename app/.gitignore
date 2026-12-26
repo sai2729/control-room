@@ -1,0 +1,8 @@
+build*/
+*.xcodeproj/
+Config/Local.xcconfig
+Local/
+# made by xcodegen
+iOS/Info.plist
+Widgets/Info.plist
+Mac/Info.plist

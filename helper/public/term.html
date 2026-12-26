@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terminal</title>
+<link rel="stylesheet" href="xterm/xterm.css">
+<style>
+html,body{margin:0;height:100%;background:#0f1115;color:#e6e8ec;font:14px -apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column}
+#t{flex:1;min-height:0;padding:6px}
+#k{display:flex;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#171a21;overflow-x:auto}
+#k button{border:1px solid #2a2f3a;background:#1e222b;color:#e6e8ec;border-radius:8px;padding:8px 12px;font:inherit;flex:none}
+#k button.on{background:#5aa2ff;color:#0f1115}
+</style></head><body>
+<div id="t"></div>
+<div id="k"><button data-k="esc">Esc</button><button data-k="tab">Tab</button><button data-k="ctrl">Ctrl</button><button data-k="A">↑</button><button data-k="B">↓</button><button data-k="D">←</button><button data-k="C">→</button><button data-k="paste">Paste</button></div>
+<script src="xterm/xterm.js"></script><script src="xterm/addon-fit.js"></script>
+<script>
+const term = new Terminal({fontSize: innerWidth < 700 ? 12 : 14, cursorBlink: true, scrollback: 5000,
+  theme: {background: "#0f1115", foreground: "#e6e8ec"}});
+const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open(document.getElementById("t"));
+const enc = new TextEncoder(); let ws = null, ctrl = false;
+const open = () => ws && ws.readyState === 1;
+function frame(type, bytes){ const b = new Uint8Array(bytes.length + 1); b[0] = type; b.set(bytes, 1); ws.send(b); }
+function input(s){ if(!open()) return; const b = enc.encode(s); for(let i = 0; i < b.length; i += 4096) frame(0, b.subarray(i, i + 4096)); }
+function size(){ if(document.body.clientWidth < 50) return; fit.fit(); if(open()) frame(1, enc.encode(term.cols + "x" + term.rows)); }
+function connect(){
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/term");
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { term.reset(); term.writeln("Enter your password for this computer."); size(); term.focus(); };
+  ws.onmessage = e => term.write(new Uint8Array(e.data));
+  ws.onclose = () => { ws = null; term.writeln("\r\n[Disconnected. Press Enter to log in again.]"); };
+}
+function setCtrl(v){ ctrl = v; document.querySelector('[data-k="ctrl"]').classList.toggle("on", v); }
+term.onData(d => {
+  if(!ws){ if(d === "\r") connect(); return; }
+  if(ctrl && d.length === 1){ const c = d.toUpperCase().charCodeAt(0); if(c >= 64 && c < 96) d = String.fromCharCode(c - 64); setCtrl(false); }
+  input(d);
+});
+document.getElementById("k").addEventListener("pointerdown", e => e.preventDefault());
+document.getElementById("k").addEventListener("click", async e => {
+  const k = e.target.dataset.k; if(!k) return;
+  if(k === "ctrl") setCtrl(!ctrl);
+  else if(k === "paste"){ try { term.paste(await navigator.clipboard.readText()); } catch(_){} }
+  else input(k === "esc" ? "\x1b" : k === "tab" ? "\t" : (term.modes.applicationCursorKeysMode ? "\x1bO" : "\x1b[") + k);
+  term.focus();
+});
+new ResizeObserver(size).observe(document.getElementById("t"));
+connect();
+</script></body></html>

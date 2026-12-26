@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Control Room">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Control Room</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
+    --text: #e6e8ec; --muted: #8b93a3; --accent: #5aa2ff; --ok: #3ecf8e; --warn: #f5b041; --bad: #ff5c5c;
+    --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 10px; padding: calc(8px + var(--safe-top)) 12px 8px;
+    background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .host { font-weight: 600; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px;
+    font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12.5px; }
+  .chip b { font-weight: 600; } .chip span { color: var(--muted); }
+  .chip.warn b { color: var(--warn); } .chip.bad b { color: var(--bad); }
+  nav { display: flex; gap: 4px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { appearance: none; border: 0; background: transparent; color: var(--muted); padding: 7px 12px;
+    border-radius: 8px; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  nav button.on { background: var(--panel2); color: var(--text); }
+  nav .sp { flex: 1; }
+  main { flex: 1; display: flex; min-height: 0; }
+  .view { flex: 1; min-width: 0; display: none; position: relative; }
+  .view.on { display: flex; }
+  .view iframe { border: 0; width: 100%; height: 100%; background: #000; }
+  #stats { overflow-y: auto; padding: 12px 12px calc(12px + var(--safe-bottom)); display: none;
+    flex-direction: column; gap: 12px; }
+  #stats.on { display: flex; }
+  aside { width: 340px; border-left: 1px solid var(--line); background: var(--bg); overflow-y: auto;
+    padding: 12px; display: none; flex-direction: column; gap: 12px; }
+  body.side aside { display: flex; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .big { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .4s; }
+  .bar i.warn { background: var(--warn); } .bar i.bad { background: var(--bad); }
+  canvas.spark { width: 100%; max-width: 100%; height: 44px; display: block; margin-top: 6px; }
+  .cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 3px; margin-top: 8px; }
+  .cores div { height: 26px; background: var(--panel2); border-radius: 3px; position: relative; overflow: hidden; }
+  .cores div i { position: absolute; bottom: 0; left: 0; right: 0; background: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  td.r { text-align: right; color: var(--muted); width: 70px; }
+  td.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 0; }
+  tr:last-child td { border-bottom: 0; }
+  .svc { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .svc:last-child { border-bottom: 0; }
+  .st { font-size: 12px; padding: 1px 7px; border-radius: 6px; background: var(--panel2); }
+  .st.active { color: var(--ok); } .st.failed { color: var(--bad); } .st.inactive { color: var(--muted); }
+  .seg { display: flex; gap: 4px; }
+  .seg button { flex: 1; }
+  .toolbtn { appearance: none; border: 1px solid var(--line); background: var(--panel2); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .offline { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+    header { gap: 6px; padding-left: 10px; padding-right: 10px; }
+    .chips { order: 3; flex-basis: 100%; }
+    .chip { font-size: 12px; padding: 2px 6px; }
+    #sidebtn { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="host"><span class="dot" id="dot"></span><span id="host">Control Room</span></div>
+  <div class="chips" id="chips"></div>
+</header>
+<nav id="nav">
+  <span class="sp"></span>
+  <button class="toolbtn" id="sidebtn" title="Show stats beside the screen">Stats panel</button>
+</nav>
+<main id="main">
+  <section class="view" id="stats"></section>
+  <aside id="aside"></aside>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmtB = (b, d = 1) => {
+  if (b == null) return "–";
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toFixed(i < 2 ? 0 : d) + " " + u[i];
+};
+const fmtRate = b => b == null ? "–" : fmtB(b) + "/s";
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const lvl = p => p >= 90 ? "bad" : p >= 75 ? "warn" : "";
+const upt = s => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const hist = { cpu: [], mem: [] }, HMAX = 90;
+let views = [], current = new URLSearchParams(location.search).get("v") || localStorage.getItem("ts_view") || "", side = localStorage.getItem("ts_side") === "1";
+let last = null;
+
+function vncUrl(name) {
+  const q = new URLSearchParams({ autoconnect: "true", resize: "scale", reconnect: "true", reconnect_delay: "1500",
+    path: "ws/" + name, show_dot: "true", view_clip: "false", quality: "6", compression: "2" });
+  return "novnc/vnc.html?" + q;
+}
+
+function buildViews(vnc) {
+  const nav = $("#nav"), main = $("#main"), sp = nav.querySelector(".sp");
+  vnc = { ...vnc, term: "Terminal" };
+  const names = Object.keys(vnc);
+  views = [...names, "stats"];
+  for (const n of names) {
+    const b = document.createElement("button"); b.textContent = vnc[n]; b.dataset.v = n;
+    nav.insertBefore(b, sp);
+    const sec = document.createElement("section"); sec.className = "view"; sec.id = "v_" + n;
+    main.insertBefore(sec, $("#stats"));
+  }
+  const sb = document.createElement("button"); sb.textContent = "Stats"; sb.dataset.v = "stats"; nav.insertBefore(sb, sp);
+  nav.addEventListener("click", e => { const v = e.target.dataset && e.target.dataset.v; if (v) show(v); });
+  if (!views.includes(current)) current = names[0] || "stats";
+  show(current);
+}
+
+function show(v) {
+  current = v; localStorage.setItem("ts_view", v);
+  document.querySelectorAll("nav button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === (v === "stats" ? "stats" : "v_" + v)));
+  if (v !== "stats") {
+    const sec = $("#v_" + v);
+    // load the viewer lazily the first time it is shown; keep it connected after that
+    if (!sec.querySelector("iframe")) {
+      const f = document.createElement("iframe"); f.src = v === "term" ? "term.html" : vncUrl(v); f.allow = "clipboard-read; clipboard-write; fullscreen";
+      sec.appendChild(f);
+    }
+  }
+  layoutSide();
+}
+
+function layoutSide() {
+  const wide = innerWidth > 1100;
+  document.body.classList.toggle("side", side && wide && current !== "stats");
+  $("#sidebtn").style.display = wide && current !== "stats" ? "" : "none";
+  $("#sidebtn").classList.toggle("on", side);
+  if (last) render(last);
+}
+$("#sidebtn").onclick = () => { side = !side; localStorage.setItem("ts_side", side ? "1" : "0"); layoutSide(); };
+addEventListener("resize", layoutSide);
+
+function spark(canvas, data, color) {
+  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w) return;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const c = canvas.getContext("2d"); c.scale(dpr, dpr);
+  c.clearRect(0, 0, w, h);
+  if (data.length < 2) return;
+  const step = w / (HMAX - 1), x0 = w - (data.length - 1) * step;
+  c.beginPath();
+  data.forEach((v, i) => { const x = x0 + i * step, y = h - 2 - (h - 4) * v / 100; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+  c.strokeStyle = color; c.lineWidth = 1.6; c.stroke();
+  c.lineTo(w, h); c.lineTo(x0, h); c.closePath(); c.fillStyle = color + "22"; c.fill();
+}
+
+function statsHTML(s, compact) {
+  const memUsed = s.mem.total - s.mem.available, memP = pct(memUsed, s.mem.total);
+  const swapUsed = s.mem.swap_total - s.mem.swap_free;
+  const diskUsed = s.disk.total - s.disk.free, diskP = pct(diskUsed, s.disk.total);
+  const cpuP = s.cpu.total ?? 0;
+  const hot = s.temps.length ? s.temps.reduce((a, b) => b.c > a.c ? b : a) : null;
+  let h = `<div class="${compact ? "" : "grid"}" style="${compact ? "display:flex;flex-direction:column;gap:12px" : ""}">`;
+  h += `<div class="card"><h3>CPU</h3><div class="big">${cpuP.toFixed(0)}%</div>
+    <div class="sub">load ${s.load.map(x => x.toFixed(2)).join(" · ")} · ${s.cpu.cores.length} cores</div>
+    <canvas class="spark" data-k="cpu"></canvas>
+    <div class="cores">${s.cpu.cores.map(c => `<div title="${c}%"><i style="height:${c}%"></i></div>`).join("")}</div></div>`;
+  h += `<div class="card"><h3>Memory</h3><div class="big">${fmtB(memUsed)} <span class="sub">of ${fmtB(s.mem.total)}</span></div>
+    <div class="bar"><i class="${lvl(memP)}" style="width:${memP}%"></i></div>
+    <div class="sub">${memP}% used · ${fmtB(s.mem.available)} free${s.mem.swap_total ? ` · swap ${fmtB(swapUsed)} / ${fmtB(s.mem.swap_total)}` : ""}</div>
+    <canvas class="spark" data-k="mem"></canvas></div>`;
+  h += `<div class="card"><h3>Disk</h3><div class="big">${fmtB(s.disk.free)} <span class="sub">free of ${fmtB(s.disk.total)}</span></div>
+    <div class="bar"><i class="${lvl(diskP)}" style="width:${diskP}%"></i></div>
+    <div class="sub">${diskP}% used${s.disk.io ? ` · read ${fmtRate(s.disk.io.read)} · write ${fmtRate(s.disk.io.write)}` : ""}</div></div>`;
+  h += `<div class="card"><h3>Network & system</h3>
+    <div class="sub">Down <b style="color:var(--text)">${fmtRate(s.net?.rx)}</b> · Up <b style="color:var(--text)">${fmtRate(s.net?.tx)}</b></div>
+    <div class="sub" style="margin-top:6px">Up ${upt(s.uptime)} · ${s.procs.count} processes</div>
+    ${hot ? `<div class="sub" style="margin-top:6px">Hottest sensor ${hot.c.toFixed(0)}°C (${esc(hot.name)})</div>` : ""}</div>`;
+  for (const g of s.gpu) {
+    const gp = pct(g.mem_used, g.mem_total);
+    h += `<div class="card"><h3>GPU · ${esc(g.name)}</h3><div class="big">${g.util.toFixed(0)}%</div>
+      <div class="bar"><i class="${lvl(gp)}" style="width:${gp}%"></i></div>
+      <div class="sub">VRAM ${fmtB(g.mem_used)} / ${fmtB(g.mem_total)} · ${g.temp}°C</div></div>`;
+  }
+  const rows = (list, key) => list.map(p => `<tr><td class="n">${esc(p.name)}${p.n > 1 ? ` <span class="sub">×${p.n}</span>` : ""}</td>
+    <td class="r">${p.cpu.toFixed(1)}%</td><td class="r">${fmtB(p.rss)}</td></tr>`).join("");
+  h += `<div class="card"><h3>Top apps by memory</h3><table>${rows(s.procs.by_mem.slice(0, compact ? 6 : 8))}</table></div>`;
+  h += `<div class="card"><h3>Top apps by CPU</h3><table>${rows(s.procs.by_cpu.slice(0, compact ? 6 : 8))}</table></div>`;
+  if (s.services.length) h += `<div class="card"><h3>Services</h3>${s.services.map(x =>
+    `<div class="svc"><span>${esc(x.name)}</span><span class="st ${x.state}">${x.state}</span></div>`).join("")}</div>`;
+  if (s.temps.length && !compact) h += `<div class="card"><h3>Temperatures</h3><table>${s.temps.map(t =>
+    `<tr><td class="n">${esc(t.name)}</td><td class="r">${t.c.toFixed(0)}°C</td></tr>`).join("")}</table></div>`;
+  return h + "</div>";
+}
+
+function render(s) {
+  const memUsed = s.mem.total - s.mem.available, memP = pct(memUsed, s.mem.total);
+  const diskP = pct(s.disk.total - s.disk.free, s.disk.total);
+  const hot = s.temps.length ? Math.max(...s.temps.map(t => t.c)) : null;
+  const chip = (label, val, cls = "") => `<div class="chip ${cls}"><span>${label}</span> <b>${val}</b></div>`;
+  $("#host").textContent = s.host;
+  $("#chips").innerHTML =
+    chip("CPU", (s.cpu.total ?? 0).toFixed(0) + "%", lvl(s.cpu.total ?? 0)) +
+    chip("RAM", `${fmtB(memUsed)} / ${fmtB(s.mem.total, 0)}`, lvl(memP)) +
+    chip("Disk", diskP + "%", lvl(diskP)) +
+    (s.gpu[0] ? chip("GPU", s.gpu[0].util.toFixed(0) + "%") : "") +
+    (hot != null ? chip("Temp", hot.toFixed(0) + "°C", hot >= 90 ? "bad" : hot >= 80 ? "warn" : "") : "") +
+    chip("Net", `↓${fmtRate(s.net?.rx)} ↑${fmtRate(s.net?.tx)}`);
+  if (current === "stats") $("#stats").innerHTML = statsHTML(s, false);
+  if (document.body.classList.contains("side")) $("#aside").innerHTML = statsHTML(s, true);
+  document.querySelectorAll("canvas.spark").forEach(c =>
+    spark(c, hist[c.dataset.k], c.dataset.k === "cpu" ? "#5aa2ff" : "#3ecf8e"));
+}
+
+let failures = 0, timer;
+async function poll() {
+  try {
+    const r = await fetch("api/stats", { cache: "no-store" });
+    const s = await r.json();
+    if (!views.length) buildViews(s.vnc);
+    if (s.cpu.total != null) { hist.cpu.push(s.cpu.total); hist.mem.push(pct(s.mem.total - s.mem.available, s.mem.total)); }
+    for (const k in hist) if (hist[k].length > HMAX) hist[k].shift();
+    last = s; failures = 0; $("#dot").className = "dot ok";
+    render(s);
+  } catch (e) {
+    if (++failures > 1) $("#dot").className = "dot bad";
+  }
+  clearTimeout(timer); timer = setTimeout(poll, document.hidden ? 10000 : 2000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { clearTimeout(timer); poll(); } });
+poll();
+</script>
+</body>
+</html>
